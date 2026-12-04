@@ -6,7 +6,7 @@ import random
 #website desc and setup
 set_website_title("OCorD")
 set_site_information(author="Rachel Thomas",
-                     description="Manage party members to defeat a monster, choosing either OFFENSE, CUNNING or DEFENSE (OCorD) in a luck-based, rock-paper-scissors-like battling format.",
+                     description="Manage party members to defeat a monster, choosing either OFFENSE, CUNNING or DEFENSE (OCorD) in a rock-paper-scissors-like battling format.",
                      sources="Drafter documentation. No AI was used to code this project.",
                      planning=["CS1 Final Project 0 - Planning.pdf","CS1 Final Project 1 - Design.pdf"],
                      links=["https://github.com/rachthomas/drafter-ocord"]
@@ -67,7 +67,7 @@ def determine_textbox(state: State) -> str:
         str: A message to display
     """
     if "ocord" in state.turn:
-        return "Select an attack."
+        return "Select an attack. \n (Offense beats Cunning, Cunning beats Defense, Defense beats Offense) \n (Offense boosts attack, Defense lessens damage, and Cunning does some of both)"
     if state.turn == "monster prepares":
         return state.monster_stats.name + " prepares to attack..."
     if state.turn == "monster choice":
@@ -110,7 +110,14 @@ def determine_monster_face(state: State) -> str:
     if "monster attack" in state.turn or state.turn == "monster choice":
         return "monsterattack.png"
     else:
-        return "monsterneutral.png"
+        if state.monster_stats.hp <= BASE_MONSTER_HEALTH / 4:
+            return "monsterneutralhurt3.png"
+        elif state.monster_stats.hp <= BASE_MONSTER_HEALTH / 2.5:
+            return "monsterneutralhurt2.png"
+        elif state.monster_stats.hp <= BASE_MONSTER_HEALTH / 1.5:
+            return "monsterneutralhurt1.png"
+        else:
+            return "monsterneutral.png"
 
 def determine_border (state: State, num: int) -> str:
     """
@@ -123,11 +130,12 @@ def determine_border (state: State, num: int) -> str:
     if str(num) in state.turn:
         return "6px solid black"
     else:
-        return "3px solid black"
+        return "0px solid black"
 
 #global constants
 #for easier change later
-BASE_DAMAGE = 10.0
+BASE_DAMAGE = 15.0
+BASE_MONSTER_HEALTH = 500
     
 #route functions
 @route
@@ -181,7 +189,7 @@ def setup (state: State) -> Page:
                 "\n",
         SelectBox("perk1", ["x", "X-X", "(<3)", "\o/"], state.party_stats[0].perk),
         style_padding="10px",
-        style_border="3px solid black"
+        style_margin="10px",
             ),
         Div(
         "\n",
@@ -191,7 +199,7 @@ def setup (state: State) -> Page:
                 "\n",
         SelectBox("perk2", ["x", "X-X", "(<3)", "\o/"], state.party_stats[1].perk),
         style_padding="10px",
-        style_border="3px solid black"
+        style_margin="10px",
             ),
         Div(
         "\n",
@@ -201,7 +209,7 @@ def setup (state: State) -> Page:
                 "\n",
         SelectBox("perk3", ["x", "X-X", "(<3)", "\o/"], state.party_stats[2].perk),
         style_padding="10px",
-        style_border="3px solid black"
+        style_margin="10px",
             ),
         Div(
         "\n",
@@ -211,7 +219,7 @@ def setup (state: State) -> Page:
                 "\n",
         SelectBox("perk4", ["x", "X-X", "(<3)", "\o/"], state.party_stats[3].perk),
         style_padding="10px",
-        style_border="3px solid black"
+        style_margin="10px",
             )
             ),
         "\n",
@@ -276,6 +284,7 @@ def fight (state: State) -> Page:
                 "\n",
         "HP: " + str(state.party_stats[0].hp),
         style_padding="10px",
+        style_margin="10px",
         style_border=determine_border(state,1)
             ),
         "   ",
@@ -288,6 +297,7 @@ def fight (state: State) -> Page:
                 "\n",
         "HP: " + str(state.party_stats[1].hp),
         style_padding="10px",
+        style_margin="10px",
         style_border=determine_border(state,2)
             ),
         "   ",
@@ -300,6 +310,7 @@ def fight (state: State) -> Page:
                 "\n",
         "HP: " + str(state.party_stats[2].hp),
         style_padding="10px",
+        style_margin="10px",
         style_border=determine_border(state,3)
             ),
         "   ",
@@ -312,6 +323,7 @@ def fight (state: State) -> Page:
                 "\n",
         "HP: " + str(state.party_stats[3].hp),
         style_padding="10px",
+        style_margin="10px",
         style_border=determine_border(state,4)
             ),
         Div(
@@ -608,7 +620,8 @@ def determine_effects (state: State) -> Page:
 @route
 def determine_and_apply_damage (state:State) -> Page:
     """
-    Calculates damage based on effect and perks. Subtracts damage from either player or monster depending
+    Calculates damage based on choice (Offense boosts attack, Defense lessens damage, and Cunning does some of both),
+    effect, and perks. Subtracts damage from either player or monster depending
     on the current turn (who is attacking who).
     Args:
         state (State): The current state of the website
@@ -617,6 +630,14 @@ def determine_and_apply_damage (state:State) -> Page:
     """
     damage = BASE_DAMAGE
     if "party attack" in state.turn:
+        if state.party_stats[int(state.turn[-1])-1].choice == "offense":
+            damage = damage * 1.1
+        if state.party_stats[int(state.turn[-1])-1].choice == "cunning":
+            damage = damage * 1.05
+        if state.monster_stats.choice == "defense":
+            damage = damage / 1.1
+        if state.monster_stats.choice == "cunning":
+            damage = damage / 1.05
         if state.party_stats[int(state.turn[-1])-1].effect == "strong":
             damage = damage * 1.5
         if state.party_stats[int(state.turn[-1])-1].effect == "weak":
@@ -627,6 +648,14 @@ def determine_and_apply_damage (state:State) -> Page:
         if state.monster_stats.hp <= 0:
             state.monster_stats.hp = 0
     if "monster attack" in state.turn:
+        if state.party_stats[int(state.turn[-1])-1].choice == "defense":
+            damage = damage / 1.1
+        if state.party_stats[int(state.turn[-1])-1].choice == "cunning":
+            damage = damage / 1.05
+        if state.monster_stats.choice == "offense":
+            damage = damage * 1.1
+        if state.monster_stats.choice == "cunning":
+            damage = damage * 1.05
         if state.party_stats[int(state.turn[-1])-1].effect == "strong":
             damage = damage / 1.5
         if state.party_stats[int(state.turn[-1])-1].effect == "weak":
@@ -692,7 +721,7 @@ starting_party =  [
                     Party_Member("Name4", 4, 100,"x","x","x")
                   ]
 
-starting_monster = Monster("??? Beast", 500, "x", "x")
+starting_monster = Monster("??? Beast", BASE_MONSTER_HEALTH, "x", "x")
 
 #start server
 start_server(State("start", "x", starting_party, starting_monster, 0))
